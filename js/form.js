@@ -1,4 +1,5 @@
 import { isEscapeKey } from './util.js';
+import { sendData } from './api.js';
 
 const MAX_HASHTAGS = 5;
 const MAX_HASHTAG_LENGTH = 20;
@@ -14,6 +15,7 @@ const uploadOverlay = uploadForm.querySelector('.img-upload__overlay');
 const uploadCancel = uploadForm.querySelector('.img-upload__cancel');
 const hashtagField = uploadForm.querySelector('.text__hashtags');
 const commentField = uploadForm.querySelector('.text__description');
+const submitButton = uploadForm.querySelector('.img-upload__submit');
 
 const scaleSmaller = uploadForm.querySelector('.scale__control--smaller');
 const scaleBigger = uploadForm.querySelector('.scale__control--bigger');
@@ -25,7 +27,11 @@ const effectLevel = uploadForm.querySelector('.img-upload__effect-level');
 const effectLevelSlider = uploadForm.querySelector('.effect-level__slider');
 const effectLevelValue = uploadForm.querySelector('.effect-level__value');
 
+const successTemplate = document.querySelector('#success');
+const errorTemplate = document.querySelector('#error');
+
 let currentScale = SCALE_MAX;
+let activeMessage = null;
 
 const effects = {
   none: {
@@ -210,6 +216,30 @@ const closeUploadForm = () => {
   resetEffect();
 };
 
+const closeMessage = () => {
+  if (activeMessage) {
+    activeMessage.remove();
+    activeMessage = null;
+  }
+};
+
+const onMessageClick = (evt) => {
+  if (
+    evt.target === activeMessage ||
+    evt.target.matches('.success__button, .error__button')
+  ) {
+    closeMessage();
+  }
+};
+
+const showMessage = (template) => {
+  const message = template.content.cloneNode(true);
+  activeMessage = message.firstElementChild;
+
+  activeMessage.addEventListener('click', onMessageClick);
+  document.body.append(activeMessage);
+};
+
 const onUploadInputChange = () => {
   uploadOverlay.classList.remove('hidden');
   document.body.classList.add('modal-open');
@@ -225,6 +255,11 @@ const onDocumentKeydown = (evt) => {
     return;
   }
 
+  if (activeMessage) {
+    closeMessage();
+    return;
+  }
+
   if (
     !uploadOverlay.classList.contains('hidden') &&
     document.activeElement !== hashtagField &&
@@ -235,9 +270,25 @@ const onDocumentKeydown = (evt) => {
 };
 
 const onUploadFormSubmit = (evt) => {
+  evt.preventDefault();
+
   if (!pristine.validate()) {
-    evt.preventDefault();
+    return;
   }
+
+  submitButton.disabled = true;
+
+  sendData(new FormData(uploadForm))
+    .then(() => {
+      closeUploadForm();
+      showMessage(successTemplate);
+    })
+    .catch(() => {
+      showMessage(errorTemplate);
+    })
+    .finally(() => {
+      submitButton.disabled = false;
+    });
 };
 
 scaleSmaller.addEventListener('click', onScaleSmallerClick);
