@@ -23,7 +23,13 @@ const createPicture = (photo) => {
   return picture;
 };
 
+const removePictures = () => {
+  picturesList.querySelectorAll('.picture').forEach((picture) => picture.remove());
+};
+
 const renderPictures = (photos) => {
+  removePictures();
+
   const fragment = document.createDocumentFragment();
 
   photos.forEach((photo) => {
@@ -34,4 +40,4 @@ const renderPictures = (photos) => {
   picturesList.appendChild(fragment);
 };
 
-export {renderPictures};
+export { renderPictures };

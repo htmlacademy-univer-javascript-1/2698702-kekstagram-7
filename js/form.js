@@ -193,7 +193,7 @@ const onEffectChange = (evt) => {
     step: effect.step,
   });
 
-  const middleValue = (effect.min + effect.max) / 2;
+  const middleValue = (effect.min + effect.max);
   effectLevelSlider.noUiSlider.set(middleValue);
 };
 
