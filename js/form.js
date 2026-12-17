@@ -21,8 +21,9 @@ const scaleSmaller = uploadForm.querySelector('.scale__control--smaller');
 const scaleBigger = uploadForm.querySelector('.scale__control--bigger');
 const scaleValue = uploadForm.querySelector('.scale__control--value');
 const previewImage = uploadForm.querySelector('.img-upload__preview img');
-
+const effectsPreviews = uploadForm.querySelectorAll('.effects__preview');
 const effectsList = uploadForm.querySelector('.effects__list');
+
 const effectLevel = uploadForm.querySelector('.img-upload__effect-level');
 const effectLevelSlider = uploadForm.querySelector('.effect-level__slider');
 const effectLevelValue = uploadForm.querySelector('.effect-level__value');
@@ -30,8 +31,11 @@ const effectLevelValue = uploadForm.querySelector('.effect-level__value');
 const successTemplate = document.querySelector('#success');
 const errorTemplate = document.querySelector('#error');
 
+const defaultPreviewImage = previewImage.src;
+
 let currentScale = SCALE_MAX;
 let activeMessage = null;
+let previewUrl = null;
 
 const effects = {
   none: {
@@ -193,8 +197,7 @@ const onEffectChange = (evt) => {
     step: effect.step,
   });
 
-  const middleValue = (effect.min + effect.max);
-  effectLevelSlider.noUiSlider.set(middleValue);
+  effectLevelSlider.noUiSlider.set(effect.max);
 };
 
 const resetEffect = () => {
@@ -204,12 +207,27 @@ const resetEffect = () => {
   updateEffect(0);
 };
 
+const resetPreview = () => {
+  if (previewUrl) {
+    URL.revokeObjectURL(previewUrl);
+    previewUrl = null;
+  }
+
+  previewImage.src = defaultPreviewImage;
+
+  effectsPreviews.forEach((effectPreview) => {
+    effectPreview.style.removeProperty('background-image');
+  });
+};
+
 const closeUploadForm = () => {
   uploadOverlay.classList.add('hidden');
   document.body.classList.remove('modal-open');
   uploadForm.reset();
   uploadInput.value = '';
   pristine.reset();
+
+  resetPreview();
 
   currentScale = SCALE_MAX;
   updateScale();
@@ -241,6 +259,24 @@ const showMessage = (template) => {
 };
 
 const onUploadInputChange = () => {
+  const file = uploadInput.files[0];
+
+  if (!file) {
+    return;
+  }
+
+  if (previewUrl) {
+    URL.revokeObjectURL(previewUrl);
+  }
+
+  previewUrl = URL.createObjectURL(file);
+
+  previewImage.src = previewUrl;
+
+  effectsPreviews.forEach((effectPreview) => {
+    effectPreview.style.backgroundImage = `url("${previewUrl}")`;
+  });
+
   uploadOverlay.classList.remove('hidden');
   document.body.classList.add('modal-open');
 };
