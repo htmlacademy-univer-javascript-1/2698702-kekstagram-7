@@ -3,6 +3,11 @@ import { openBigPicture } from './big-picture.js';
 const picturesList = document.querySelector('.pictures');
 const pictureTemplate = document.querySelector('#picture').content.querySelector('.picture');
 
+const onPictureClick = (photo, evt) => {
+  evt.preventDefault();
+  openBigPicture(photo);
+};
+
 const createPicture = (photo) => {
   const picture = pictureTemplate.cloneNode(true);
 
@@ -15,10 +20,7 @@ const createPicture = (photo) => {
   likes.textContent = photo.likes;
   comments.textContent = photo.comments.length;
 
-  picture.addEventListener('click', (evt) => {
-    evt.preventDefault();
-    openBigPicture(photo);
-  });
+  picture.addEventListener('click', onPictureClick.bind(null, photo));
 
   return picture;
 };
