@@ -1,5 +1,5 @@
-const DATA_URL = 'https://29.javascript.htmlacademy.pro/kekstagram/data';
-const SEND_URL = 'https://29.javascript.htmlacademy.pro/kekstagram';
+const DATA_URL = 'https://32.javascript.htmlacademy.pro/kekstagram/data';
+const SEND_URL = 'https://32.javascript.htmlacademy.pro/kekstagram/';
 
 const getData = async () => {
   const response = await fetch(DATA_URL);

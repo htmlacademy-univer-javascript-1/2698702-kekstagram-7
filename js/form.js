@@ -8,6 +8,7 @@ const MAX_COMMENT_LENGTH = 140;
 const SCALE_STEP = 25;
 const SCALE_MIN = 25;
 const SCALE_MAX = 100;
+const SCALE_PERCENT_DIVISOR = 100;
 
 const uploadForm = document.querySelector('.img-upload__form');
 const uploadInput = uploadForm.querySelector('.img-upload__input');
@@ -23,6 +24,7 @@ const scaleValue = uploadForm.querySelector('.scale__control--value');
 const previewImage = uploadForm.querySelector('.img-upload__preview img');
 const effectsPreviews = uploadForm.querySelectorAll('.effects__preview');
 const effectsList = uploadForm.querySelector('.effects__list');
+const noneEffect = uploadForm.querySelector('#effect-none');
 
 const effectLevel = uploadForm.querySelector('.img-upload__effect-level');
 const effectLevelSlider = uploadForm.querySelector('.effect-level__slider');
@@ -36,6 +38,7 @@ const defaultPreviewImage = previewImage.src;
 let currentScale = SCALE_MAX;
 let activeMessage = null;
 let previewUrl = null;
+let uploadFormListenersController = null;
 
 const effects = {
   none: {
@@ -129,7 +132,7 @@ pristine.addValidator(
 
 const updateScale = () => {
   scaleValue.value = `${currentScale}%`;
-  previewImage.style.transform = `scale(${currentScale / 100})`;
+  previewImage.style.transform = `scale(${currentScale / SCALE_PERCENT_DIVISOR})`;
 };
 
 const onScaleSmallerClick = () => {
@@ -201,8 +204,6 @@ const onEffectChange = (evt) => {
 };
 
 const resetEffect = () => {
-  const noneEffect = uploadForm.querySelector('#effect-none');
-
   noneEffect.checked = true;
   updateEffect(0);
 };
@@ -221,6 +222,11 @@ const resetPreview = () => {
 };
 
 const closeUploadForm = () => {
+  if (uploadFormListenersController) {
+    uploadFormListenersController.abort();
+    uploadFormListenersController = null;
+  }
+
   uploadOverlay.classList.add('hidden');
   document.body.classList.remove('modal-open');
   uploadForm.reset();
@@ -241,12 +247,41 @@ const closeMessage = () => {
   }
 };
 
+const onDocumentKeydown = (evt) => {
+  if (!isEscapeKey(evt)) {
+    return;
+  }
+
+  if (activeMessage) {
+    closeMessage();
+
+    if (uploadOverlay.classList.contains('hidden')) {
+      document.removeEventListener('keydown', onDocumentKeydown);
+    }
+
+    return;
+  }
+
+  if (
+    !uploadOverlay.classList.contains('hidden') &&
+    document.activeElement !== hashtagField &&
+    document.activeElement !== commentField
+  ) {
+    closeUploadForm();
+    document.removeEventListener('keydown', onDocumentKeydown);
+  }
+};
+
 const onMessageClick = (evt) => {
   if (
     evt.target === activeMessage ||
     evt.target.matches('.success__button, .error__button')
   ) {
     closeMessage();
+
+    if (uploadOverlay.classList.contains('hidden')) {
+      document.removeEventListener('keydown', onDocumentKeydown);
+    }
   }
 };
 
@@ -256,6 +291,47 @@ const showMessage = (template) => {
 
   activeMessage.addEventListener('click', onMessageClick);
   document.body.append(activeMessage);
+  document.addEventListener('keydown', onDocumentKeydown);
+};
+
+const onUploadCancelClick = (evt) => {
+  evt.preventDefault();
+  closeUploadForm();
+  document.removeEventListener('keydown', onDocumentKeydown);
+};
+
+const onUploadFormSubmit = (evt) => {
+  evt.preventDefault();
+
+  if (!pristine.validate()) {
+    return;
+  }
+
+  submitButton.disabled = true;
+
+  sendData(new FormData(uploadForm))
+    .then(() => {
+      closeUploadForm();
+      document.removeEventListener('keydown', onDocumentKeydown);
+      showMessage(successTemplate);
+    })
+    .catch(() => {
+      showMessage(errorTemplate);
+    })
+    .finally(() => {
+      submitButton.disabled = false;
+    });
+};
+
+const addUploadFormListeners = () => {
+  uploadFormListenersController = new AbortController();
+  const { signal } = uploadFormListenersController;
+
+  scaleSmaller.addEventListener('click', onScaleSmallerClick, { signal });
+  scaleBigger.addEventListener('click', onScaleBiggerClick, { signal });
+  effectsList.addEventListener('change', onEffectChange, { signal });
+  uploadCancel.addEventListener('click', onUploadCancelClick, { signal });
+  uploadForm.addEventListener('submit', onUploadFormSubmit, { signal });
 };
 
 const onUploadInputChange = () => {
@@ -279,63 +355,11 @@ const onUploadInputChange = () => {
 
   uploadOverlay.classList.remove('hidden');
   document.body.classList.add('modal-open');
+  addUploadFormListeners();
+  document.addEventListener('keydown', onDocumentKeydown);
 };
-
-const onUploadCancelClick = (evt) => {
-  evt.preventDefault();
-  closeUploadForm();
-};
-
-const onDocumentKeydown = (evt) => {
-  if (!isEscapeKey(evt)) {
-    return;
-  }
-
-  if (activeMessage) {
-    closeMessage();
-    return;
-  }
-
-  if (
-    !uploadOverlay.classList.contains('hidden') &&
-    document.activeElement !== hashtagField &&
-    document.activeElement !== commentField
-  ) {
-    closeUploadForm();
-  }
-};
-
-const onUploadFormSubmit = (evt) => {
-  evt.preventDefault();
-
-  if (!pristine.validate()) {
-    return;
-  }
-
-  submitButton.disabled = true;
-
-  sendData(new FormData(uploadForm))
-    .then(() => {
-      closeUploadForm();
-      showMessage(successTemplate);
-    })
-    .catch(() => {
-      showMessage(errorTemplate);
-    })
-    .finally(() => {
-      submitButton.disabled = false;
-    });
-};
-
-scaleSmaller.addEventListener('click', onScaleSmallerClick);
-scaleBigger.addEventListener('click', onScaleBiggerClick);
-
-effectsList.addEventListener('change', onEffectChange);
 
 uploadInput.addEventListener('change', onUploadInputChange);
-uploadCancel.addEventListener('click', onUploadCancelClick);
-document.addEventListener('keydown', onDocumentKeydown);
-uploadForm.addEventListener('submit', onUploadFormSubmit);
 
 updateScale();
 resetEffect();
