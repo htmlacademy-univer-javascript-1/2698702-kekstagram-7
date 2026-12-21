@@ -19,6 +19,8 @@ let renderedCommentsCount = 0;
 let onDocumentKeydown;
 
 const renderComments = (comments) => {
+  const fragment = document.createDocumentFragment();
+
   comments.forEach(({ avatar, name, message }) => {
     const comment = document.createElement('li');
     comment.classList.add('social__comment');
@@ -36,8 +38,10 @@ const renderComments = (comments) => {
 
     comment.append(avatarImage);
     comment.append(commentText);
-    socialComments.append(comment);
+    fragment.append(comment);
   });
+
+  socialComments.append(fragment);
 };
 
 const onCommentsLoaderClick = () => {

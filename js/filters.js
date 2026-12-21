@@ -23,7 +23,9 @@ const getRandomPictures = (photos) => {
 };
 
 const getDiscussedPictures = (photos) =>
-  photos.slice().sort((a, b) => b.comments.length - a.comments.length);
+  photos.slice().sort((firstPhoto, secondPhoto) =>
+    secondPhoto.comments.length - firstPhoto.comments.length
+  );
 
 const debouncedRenderPictures = debounce(renderPictures, RERENDER_DELAY);
 

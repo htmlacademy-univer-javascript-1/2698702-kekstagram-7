@@ -10,36 +10,6 @@ const SCALE_MIN = 25;
 const SCALE_MAX = 100;
 const SCALE_PERCENT_DIVISOR = 100;
 
-const uploadForm = document.querySelector('.img-upload__form');
-const uploadInput = uploadForm.querySelector('.img-upload__input');
-const uploadOverlay = uploadForm.querySelector('.img-upload__overlay');
-const uploadCancel = uploadForm.querySelector('.img-upload__cancel');
-const hashtagField = uploadForm.querySelector('.text__hashtags');
-const commentField = uploadForm.querySelector('.text__description');
-const submitButton = uploadForm.querySelector('.img-upload__submit');
-
-const scaleSmaller = uploadForm.querySelector('.scale__control--smaller');
-const scaleBigger = uploadForm.querySelector('.scale__control--bigger');
-const scaleValue = uploadForm.querySelector('.scale__control--value');
-const previewImage = uploadForm.querySelector('.img-upload__preview img');
-const effectsPreviews = uploadForm.querySelectorAll('.effects__preview');
-const effectsList = uploadForm.querySelector('.effects__list');
-const noneEffect = uploadForm.querySelector('#effect-none');
-
-const effectLevel = uploadForm.querySelector('.img-upload__effect-level');
-const effectLevelSlider = uploadForm.querySelector('.effect-level__slider');
-const effectLevelValue = uploadForm.querySelector('.effect-level__value');
-
-const successTemplate = document.querySelector('#success');
-const errorTemplate = document.querySelector('#error');
-
-const defaultPreviewImage = previewImage.src;
-
-let currentScale = SCALE_MAX;
-let activeMessage = null;
-let previewUrl = null;
-let uploadFormListenersController = null;
-
 const effects = {
   none: {
     min: 0,
@@ -80,6 +50,36 @@ const effects = {
     filter: 'brightness',
   },
 };
+
+const uploadForm = document.querySelector('.img-upload__form');
+const uploadInput = uploadForm.querySelector('.img-upload__input');
+const uploadOverlay = uploadForm.querySelector('.img-upload__overlay');
+const uploadCancel = uploadForm.querySelector('.img-upload__cancel');
+const hashtagField = uploadForm.querySelector('.text__hashtags');
+const commentField = uploadForm.querySelector('.text__description');
+const submitButton = uploadForm.querySelector('.img-upload__submit');
+
+const scaleSmaller = uploadForm.querySelector('.scale__control--smaller');
+const scaleBigger = uploadForm.querySelector('.scale__control--bigger');
+const scaleValue = uploadForm.querySelector('.scale__control--value');
+const previewImage = uploadForm.querySelector('.img-upload__preview img');
+const effectsPreviews = uploadForm.querySelectorAll('.effects__preview');
+const effectsList = uploadForm.querySelector('.effects__list');
+const noneEffect = uploadForm.querySelector('#effect-none');
+
+const effectLevel = uploadForm.querySelector('.img-upload__effect-level');
+const effectLevelSlider = uploadForm.querySelector('.effect-level__slider');
+const effectLevelValue = uploadForm.querySelector('.effect-level__value');
+const defaultPreviewImage = previewImage.src;
+
+const successTemplate = document.querySelector('#success');
+const errorTemplate = document.querySelector('#error');
+
+let currentScale = SCALE_MAX;
+let currentEffect = noneEffect.value;
+let activeMessage = null;
+let previewUrl = null;
+let uploadFormListenersController = null;
 
 const pristine = new Pristine(uploadForm, {
   classTo: 'img-upload__field-wrapper',
@@ -146,10 +146,9 @@ const onScaleBiggerClick = () => {
 };
 
 const updateEffect = (value) => {
-  const selectedEffect = uploadForm.querySelector('.effects__radio:checked').value;
-  const effect = effects[selectedEffect];
+  const effect = effects[currentEffect];
 
-  if (selectedEffect === 'none') {
+  if (currentEffect === 'none') {
     previewImage.style.removeProperty('filter');
     effectLevel.classList.add('hidden');
     effectLevelValue.value = '';
@@ -172,22 +171,22 @@ const onSliderUpdate = () => {
 };
 
 noUiSlider.create(effectLevelSlider, {
-  start: 100,
+  start: effects.none.max,
   range: {
-    min: 0,
-    max: 100,
+    min: effects.none.min,
+    max: effects.none.max,
   },
-  step: 1,
+  step: effects.none.step,
   connect: 'lower',
 });
 
 effectLevelSlider.noUiSlider.on('update', onSliderUpdate);
 
 const onEffectChange = (evt) => {
-  const selectedEffect = evt.target.value;
-  const effect = effects[selectedEffect];
+  currentEffect = evt.target.value;
+  const effect = effects[currentEffect];
 
-  if (selectedEffect === 'none') {
+  if (currentEffect === 'none') {
     updateEffect(0);
     return;
   }
@@ -205,6 +204,7 @@ const onEffectChange = (evt) => {
 
 const resetEffect = () => {
   noneEffect.checked = true;
+  currentEffect = noneEffect.value;
   updateEffect(0);
 };
 
